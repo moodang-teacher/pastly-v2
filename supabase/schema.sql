@@ -119,9 +119,30 @@ CREATE POLICY "cohorts_teacher_manage" ON cohorts FOR ALL
   USING (teacher_id IN (SELECT id FROM teachers WHERE user_id = auth.uid()));
 CREATE POLICY "cohorts_public_read" ON cohorts FOR SELECT USING (true);
 
--- students: 자기 정보 + 같은 전공 선생님 + 마스터 전체 읽기
+-- students: 자기 정보 + 같은 전공 선생님(명령어별) + 마스터 전체 읽기
 CREATE POLICY "students_self" ON students FOR SELECT USING (user_id = auth.uid());
-CREATE POLICY "students_teacher_manage" ON students FOR ALL
+CREATE POLICY "students_teacher_select" ON students FOR SELECT
+  USING (
+    department_id IN (
+      SELECT department_id FROM teachers WHERE user_id = auth.uid()
+    )
+  );
+CREATE POLICY "students_teacher_insert" ON students FOR INSERT
+  WITH CHECK (
+    department_id IN (
+      SELECT department_id FROM teachers WHERE user_id = auth.uid()
+    )
+  );
+-- USING: 지금 내 전공 학생만 수정 대상으로 삼을 수 있음
+-- WITH CHECK: true → 수정 결과로 department_id가 바뀌어도(전공변경) 허용
+CREATE POLICY "students_teacher_update" ON students FOR UPDATE
+  USING (
+    department_id IN (
+      SELECT department_id FROM teachers WHERE user_id = auth.uid()
+    )
+  )
+  WITH CHECK (true);
+CREATE POLICY "students_teacher_delete" ON students FOR DELETE
   USING (
     department_id IN (
       SELECT department_id FROM teachers WHERE user_id = auth.uid()
@@ -132,24 +153,40 @@ CREATE POLICY "students_update_self" ON students FOR UPDATE USING (user_id = aut
 CREATE POLICY "students_master_read" ON students FOR SELECT
   USING (EXISTS (SELECT 1 FROM teachers WHERE user_id = auth.uid() AND is_master = true));
 
--- questions: 모두 읽기, 선생님만 쓰기
+-- questions: 모두 읽기, 선생님만 쓰기/삭제
 CREATE POLICY "questions_public_read" ON questions FOR SELECT USING (is_active = true);
 CREATE POLICY "questions_teacher_insert" ON questions FOR INSERT
   WITH CHECK (uploaded_by IN (SELECT id FROM teachers WHERE user_id = auth.uid()));
 CREATE POLICY "questions_teacher_update" ON questions FOR UPDATE
   USING (uploaded_by IN (SELECT id FROM teachers WHERE user_id = auth.uid()));
+CREATE POLICY "questions_teacher_delete" ON questions FOR DELETE
+  USING (uploaded_by IN (SELECT id FROM teachers WHERE user_id = auth.uid()));
 
--- attempts: 자기 기록만 + 마스터 전체 읽기
+-- attempts: 자기 기록만 + 같은 전공 선생님 삭제(초기화) + 마스터 전체 읽기
 CREATE POLICY "attempts_self" ON attempts FOR ALL USING (
   student_id IN (SELECT id FROM students WHERE user_id = auth.uid())
 );
+CREATE POLICY "attempts_teacher_delete" ON attempts FOR DELETE
+  USING (
+    department_id IN (
+      SELECT department_id FROM teachers WHERE user_id = auth.uid()
+    )
+  );
 CREATE POLICY "attempts_master_read" ON attempts FOR SELECT
   USING (EXISTS (SELECT 1 FROM teachers WHERE user_id = auth.uid() AND is_master = true));
 
--- wrong_answers: 자기 오답만
+-- wrong_answers: 자기 오답만 + 같은 전공 선생님 삭제(초기화)
 CREATE POLICY "wrong_answers_self" ON wrong_answers FOR ALL USING (
   student_id IN (SELECT id FROM students WHERE user_id = auth.uid())
 );
+CREATE POLICY "wrong_answers_teacher_delete" ON wrong_answers FOR DELETE
+  USING (
+    student_id IN (
+      SELECT id FROM students WHERE department_id IN (
+        SELECT department_id FROM teachers WHERE user_id = auth.uid()
+      )
+    )
+  );
 
 -- ============================================
 -- 유용한 함수들
