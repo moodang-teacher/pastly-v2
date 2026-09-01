@@ -92,7 +92,7 @@ async function compressImage(file: File): Promise<string> {
 
 export default function HomePage() {
 	const router = useRouter();
-	const supabase = createClient();
+	const [supabase] = useState(() => createClient());
 	const avatarInputRef = useRef<HTMLInputElement>(null);
 
 	const [student, setStudent] = useState<Student | null>(null);
@@ -109,16 +109,22 @@ export default function HomePage() {
 	const [teacherName, setTeacherName] = useState('');
 	const [isEmailUser, setIsEmailUser] = useState(false);
 	const [showPwModal, setShowPwModal] = useState(false);
+	const [loadError, setLoadError] = useState('');
 
 	const loadData = useCallback(async () => {
-		const {
-			data: { user },
-		} = await supabase.auth.getUser();
-		if (!user) {
-			router.push('/login');
-			return;
-		}
-		setIsEmailUser(user.identities?.some((i) => i.provider === 'email') ?? false);
+		setLoadError('');
+		try {
+			// The proxy has already validated this session. getSession() reads the
+			// browser session locally instead of making another auth network request.
+			const {
+				data: { session },
+			} = await supabase.auth.getSession();
+			const user = session?.user;
+			if (!user) {
+				router.replace('/login');
+				return;
+			}
+			setIsEmailUser(user.identities?.some((i) => i.provider === 'email') ?? false);
 
 		// teachers + students 병렬 조회
 		const [{ data: teacher }, { data: st }] = await Promise.all([
@@ -191,8 +197,13 @@ export default function HomePage() {
 		setWrongCount(count || 0);
 		setRankings(rank || []);
 
-		setLoading(false);
-	}, []);
+		} catch (error) {
+			console.error('[home] failed to load initial data', error);
+			setLoadError('데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+		} finally {
+			setLoading(false);
+		}
+	}, [router, supabase]);
 
 	useEffect(() => {
 		setIsDark(document.documentElement.classList.contains('dark'));
@@ -246,6 +257,24 @@ export default function HomePage() {
 	}
 
 	if (loading) return <LoadingScreen />;
+
+	if (loadError) {
+		return (
+			<div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
+				<p className="font-bold text-slate-700 dark:text-slate-200">{loadError}</p>
+				<button
+					type="button"
+					onClick={() => {
+						setLoading(true);
+						void loadData();
+					}}
+					className="btn-primary max-w-xs"
+				>
+					다시 시도
+				</button>
+			</div>
+		);
+	}
 
 	return (
 		<div className="max-w-md mx-auto min-h-screen flex flex-col p-5 pb-8">

@@ -1,9 +1,5 @@
-import { createClient } from '@/lib/supabase/server';
-import { redirect } from 'next/navigation';
-
-export default async function StudentLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/login');
+export default function StudentLayout({ children }: { children: React.ReactNode }) {
+  // /home and /quiz are already protected by src/proxy.ts. Repeating getUser()
+  // here adds a full external auth request before every student page render.
   return <>{children}</>;
 }
