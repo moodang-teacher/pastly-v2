@@ -30,10 +30,10 @@ const EXAM_TYPES = [
 	{
 		value: 'past_exam',
 		label: '📚 기출문제 풀이',
-		desc: '실제 기출문제 랜덤 60문항',
+		desc: '기출 출제 구성에서 최대 60문항',
 	},
 	{ value: 'mock', label: '✏️ 모의고사', desc: '선생님이 구성한 모의고사' },
-	{ value: 'crash', label: '⚡ Crash Test', desc: '기출문제 랜덤 20문항' },
+	{ value: 'crash', label: '⚡ Crash Test', desc: '기출 출제 구성에서 최대 20문항' },
 ];
 
 // 이미지 압축 함수

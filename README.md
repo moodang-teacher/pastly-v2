@@ -16,6 +16,8 @@
 ### 1-2. DB 스키마 적용
 Supabase 대시보드 → **SQL Editor** → `supabase/schema.sql` 내용 전체 붙여넣기 후 실행
 
+이어서 `supabase/migration_question_bank.sql`을 실행합니다. 기존 프로젝트를 업데이트할 때는 이 마이그레이션을 한 번 적용한 뒤 앱을 배포합니다. 이전 출제 마이그레이션은 이 단계 전에 적용합니다.
+
 ### 1-3. Google OAuth 설정
 1. [Google Cloud Console](https://console.cloud.google.com) → 새 프로젝트
 2. APIs & Services → OAuth 동의 화면 설정

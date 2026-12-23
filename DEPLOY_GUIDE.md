@@ -74,6 +74,7 @@ Supabase **SQL Editor**에서 아래 순서로 실행:
 3. supabase/migration_rankings_require_attempts.sql
 4. supabase/migration_fix_rankings.sql
 5. supabase/migration_fix_quiz_dedup.sql
+6. supabase/migration_question_bank.sql
 ```
 
 ### Auth 설정

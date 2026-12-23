@@ -52,7 +52,8 @@ export interface Question {
   id: string;
   department_id: string;
   is_common: boolean;
-  exam_type: ExamType;
+  exam_type: ExamType | null;
+  question_set_id: string | null;
   category: string;
   question_text: string;
   options: string[];
