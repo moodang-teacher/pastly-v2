@@ -2,9 +2,11 @@
 
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { getLevelLabel } from "@/types";
+import { getLevelInfo, getLevelLabel } from "@/types";
 import { UserPlus, Trash2, Search, RefreshCw } from "lucide-react";
 import LoadingScreen from "@/components/LoadingScreen";
+
+type SortOrder = "name" | "level-desc" | "level-asc";
 
 export default function StudentsPage() {
   const supabase = createClient();
@@ -13,6 +15,7 @@ export default function StudentsPage() {
   const [myStudents, setMyStudents] = useState<any[]>([]); // 내 전공 + 기수 배정된 학생
   const [waitingStudents, setWaitingStudents] = useState<any[]>([]); // 내 전공 + 기수 미배정
   const [search, setSearch] = useState("");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("name");
   const [selectedCohort, setSelectedCohort] = useState("");
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState("");
@@ -166,6 +169,14 @@ export default function StudentsPage() {
   const filteredStudents = myStudents.filter((s) =>
     s.name.toLowerCase().includes(search.toLowerCase()),
   );
+  if (sortOrder !== "name") {
+    const direction = sortOrder === "level-asc" ? 1 : -1;
+    filteredStudents.sort((a, b) => {
+      const levelA = getLevelInfo(a.total_attempts).minAttempts;
+      const levelB = getLevelInfo(b.total_attempts).minAttempts;
+      return direction * (levelA - levelB);
+    });
+  }
 
   if (loading)
     return (
@@ -342,18 +353,30 @@ export default function StudentsPage() {
           </h2>
         </div>
 
-        <div className="relative mb-4">
-          <Search
-            size={15}
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-          />
-          <input
+        <div className="mb-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="relative">
+            <Search
+              size={15}
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              className="input-field"
+              style={{ paddingLeft: "3rem" }}
+              placeholder="이름으로 검색"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <select
+            aria-label="학생 목록 정렬"
             className="input-field"
-            style={{ paddingLeft: "3rem" }}
-            placeholder="이름으로 검색"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+            value={sortOrder}
+            onChange={(e) => setSortOrder(e.target.value as SortOrder)}
+          >
+            <option value="name">이름순</option>
+            <option value="level-desc">레벨 높은순</option>
+            <option value="level-asc">레벨 낮은순</option>
+          </select>
         </div>
 
         {filteredStudents.length === 0 ? (
